@@ -99,25 +99,7 @@
                     <li class="nav-item"><a href="{{ route('admin.dashboard') }}" class="nav-link @if(request()->routeIs('admin.dashboard')) active @endif"><i class="nav-icon fa-solid fa-chart-pie"></i><p>Dashboard</p></a></li>
                     @if(auth()->user()->isAdmin())<li class="nav-item"><a href="{{ route('admin.staff') }}" class="nav-link @if(request()->routeIs('admin.staff*')) active @endif"><i class="nav-icon fa-solid fa-user-shield"></i><p>Staff & Permissions</p></a></li>@endif
                     @if(auth()->user()->hasPermission('homepage.manage') || auth()->user()->hasPermission('settings.manage'))
-                        <li class="nav-item has-treeview @if(request()->routeIs('admin.homepage*', 'admin.settings*')) menu-open @endif">
-                            <a href="{{ route('admin.settings') }}" class="nav-link @if(request()->routeIs('admin.homepage*', 'admin.settings*')) active @endif"><i class="nav-icon fa-solid fa-gear"></i><p>System Settings<i class="right fas fa-angle-left"></i></p></a>
-                            <ul class="nav nav-treeview">
-                                @if(auth()->user()->hasPermission('homepage.manage'))<li class="nav-item"><a href="{{ route('admin.homepage') }}" class="nav-link @if(request()->routeIs('admin.homepage*')) active @endif"><i class="far fa-circle nav-icon"></i><p>Banners</p></a></li>@endif
-                                @if(auth()->user()->hasPermission('settings.manage'))
-                                    <li class="nav-item"><a href="{{ route('admin.settings') }}#store-info" class="nav-link @if(request()->routeIs('admin.settings') && !request()->routeIs('admin.settings.*')) active @endif"><i class="far fa-circle nav-icon"></i><p>Store Information</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.settings') }}#header-footer" class="nav-link @if(request()->routeIs('admin.settings') && !request()->routeIs('admin.settings.*')) active @endif"><i class="far fa-circle nav-icon"></i><p>Header &amp; Footer</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.settings') }}#homepage-layout" class="nav-link @if(request()->routeIs('admin.settings') && !request()->routeIs('admin.settings.*')) active @endif"><i class="far fa-circle nav-icon"></i><p>Homepage Layout</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.settings') }}#store-info" class="nav-link @if(request()->routeIs('admin.settings') && !request()->routeIs('admin.settings.*')) active @endif"><i class="far fa-circle nav-icon"></i><p>Theme Colors</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.settings') }}#pages" class="nav-link @if(request()->routeIs('admin.settings') && !request()->routeIs('admin.settings.*')) active @endif"><i class="far fa-circle nav-icon"></i><p>About &amp; Contact Pages</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.settings') }}#cod-review" class="nav-link @if(request()->routeIs('admin.settings') && !request()->routeIs('admin.settings.*')) active @endif"><i class="far fa-circle nav-icon"></i><p>COD Review</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.settings.courier.steadfast') }}" class="nav-link @if(request()->routeIs('admin.settings.courier.steadfast*')) active @endif"><i class="far fa-circle nav-icon"></i><p>Steadfast Courier</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.settings.courier.paperfly') }}" class="nav-link @if(request()->routeIs('admin.settings.courier.paperfly*')) active @endif"><i class="far fa-circle nav-icon"></i><p>Paperfly Courier</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.settings.courier.pathao') }}" class="nav-link @if(request()->routeIs('admin.settings.courier.pathao*')) active @endif"><i class="far fa-circle nav-icon"></i><p>Pathao Courier</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.settings.courier.carrybee') }}" class="nav-link @if(request()->routeIs('admin.settings.courier.carrybee*')) active @endif"><i class="far fa-circle nav-icon"></i><p>Carrybee Courier</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.settings.voice') }}" class="nav-link @if(request()->routeIs('admin.settings.voice*')) active @endif"><i class="far fa-circle nav-icon"></i><p>Voice Confirmation</p></a></li>
-                                @endif
-                            </ul>
-                        </li>
+                        <li class="nav-item"><a href="{{ route('admin.settings') }}" class="nav-link @if(request()->routeIs('admin.homepage*', 'admin.settings*')) active @endif"><i class="nav-icon fa-solid fa-gear"></i><p>System Settings</p></a></li>
                     @endif
                     @if(auth()->user()->hasPermission('orders.manage'))<li class="nav-item"><a href="{{ route('admin.orders') }}" class="nav-link @if(request()->routeIs('admin.orders*')) active @endif"><i class="nav-icon fa-solid fa-bag-shopping"></i><p>Orders</p></a></li>@endif
                     <li class="nav-header">Store management</li>
