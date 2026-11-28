@@ -118,13 +118,18 @@
 </section>
 @endif
 
-@php $steadfastShipment = $order->shipments->firstWhere('courier', 'steadfast'); @endphp
+@php
+    $steadfastShipment = $order->shipments->firstWhere('courier', 'steadfast');
+    $otherActiveShipmentForSteadfast = $order->shipments->first(fn ($s) => $s->courier !== 'steadfast' && in_array($s->booking_state, ['pending', 'submitting', 'booked', 'outcome_unknown'], true));
+@endphp
 <section class="panel" style="margin-bottom:20px"><div class="panelhead"><h3>Steadfast delivery</h3></div>
 @if($steadfastShipment)
     <p>Booking: <b>{{ $steadfastShipment->booking_state }}</b> · Provider status: <b>{{ $steadfastShipment->provider_status ?? '—' }}</b> · Local status: <b>{{ $steadfastShipment->local_status ?? '—' }}</b></p>
     @if($steadfastShipment->consignment_id)<p>Consignment: <code>{{ $steadfastShipment->consignment_id }}</code> · Tracking: <code>{{ $steadfastShipment->tracking_code }}</code></p>@endif
     @if($steadfastShipment->failure_reason)<p class="alert alert-error">{{ $steadfastShipment->failure_reason }}</p>@endif
     @if(in_array($steadfastShipment->booking_state, ['booked', 'outcome_unknown'], true))<form method="POST" action="{{ route('admin.shipments.refresh', $steadfastShipment) }}">@csrf<button class="btn secondary" type="submit">{{ $steadfastShipment->booking_state === 'outcome_unknown' ? 'Reconcile booking' : 'Refresh delivery status' }}</button></form>@endif
+@elseif($otherActiveShipmentForSteadfast)
+    <p class="muted">This order already has an active {{ ucfirst($otherActiveShipmentForSteadfast->courier) }} shipment. Cancel or resolve it before booking with Steadfast.</p>
 @else
     <p class="muted">Review the server-calculated COD amount before booking. Booking does not change stock, payment, or order status.</p>
     <form method="POST" action="{{ route('admin.orders.steadfast.book', $order) }}" class="formgrid">@csrf
@@ -136,6 +141,96 @@
         <label>COD amount<input class="form-input" value="৳{{ number_format(max(0, (float) $order->total - (float) $order->payments->where('status', 'paid')->sum('amount')), 2) }}" readonly></label>
         <label>Delivery note<input class="form-input" name="note" maxlength="500" value="{{ old('note') }}"></label>
         @if($order->status !== 'cancelled')<div class="full"><button class="btn" type="submit">Send to Steadfast</button></div>@else<p class="muted">Cancelled orders cannot be sent to Steadfast.</p>@endif
+    </form>
+@endif
+</section>
+
+@php
+    $paperflyShipment = $order->shipments->firstWhere('courier', 'paperfly');
+    $otherActiveShipment = $order->shipments->first(fn ($s) => $s->courier !== 'paperfly' && in_array($s->booking_state, ['pending', 'submitting', 'booked', 'outcome_unknown'], true));
+@endphp
+<section class="panel" style="margin-bottom:20px"><div class="panelhead"><h3>Paperfly delivery</h3></div>
+@if($paperflyShipment)
+    <p>Booking: <b>{{ $paperflyShipment->booking_state }}</b> · Provider status: <b>{{ $paperflyShipment->provider_status ?? '—' }}</b> · Local status: <b>{{ $paperflyShipment->local_status ?? '—' }}</b></p>
+    @if($paperflyShipment->tracking_code)<p>Tracking: <code>{{ $paperflyShipment->tracking_code }}</code></p>@endif
+    @if($paperflyShipment->failure_reason)<p class="alert alert-error">{{ $paperflyShipment->failure_reason }}</p>@endif
+    @if(in_array($paperflyShipment->booking_state, ['booked', 'outcome_unknown'], true))<form method="POST" action="{{ route('admin.shipments.refresh', $paperflyShipment) }}">@csrf<button class="btn secondary" type="submit">{{ $paperflyShipment->booking_state === 'outcome_unknown' ? 'Reconcile booking' : 'Refresh delivery status' }}</button></form>@endif
+@elseif($otherActiveShipment)
+    <p class="muted">This order already has an active {{ ucfirst($otherActiveShipment->courier) }} shipment. Cancel or resolve it before booking with Paperfly.</p>
+@else
+    <p class="muted">Review the server-calculated COD amount before booking. Booking does not change stock, payment, or order status. Paperfly requires the customer's Thana/Upazila in addition to the district already on file.</p>
+    <form method="POST" action="{{ route('admin.orders.paperfly.book', $order) }}" class="formgrid">@csrf
+        <label>Invoice reference<input class="form-input" value="{{ $order->order_number }}" readonly></label>
+        <label>Recipient name<input class="form-input" value="{{ $order->customer_name }}" readonly></label>
+        <label>Main phone<input class="form-input" value="{{ $order->customer_phone }}" readonly></label>
+        <label class="full">Delivery address<textarea class="form-input" rows="2" readonly>{{ trim($order->customer_address.' '.($order->customer_district ?? '')) }}</textarea></label>
+        <label>Customer Thana / Upazila<input class="form-input" name="thana" maxlength="100" value="{{ old('thana') }}" required></label>
+        <label>COD amount<input class="form-input" value="৳{{ number_format(max(0, (float) $order->total - (float) $order->payments->where('status', 'paid')->sum('amount')), 2) }}" readonly></label>
+        <label>Delivery note<input class="form-input" name="note" maxlength="500" value="{{ old('note') }}"></label>
+        @if($order->status !== 'cancelled')<div class="full"><button class="btn" type="submit">Send to Paperfly</button></div>@else<p class="muted">Cancelled orders cannot be sent to Paperfly.</p>@endif
+    </form>
+@endif
+</section>
+
+@php
+    $pathaoShipment = $order->shipments->firstWhere('courier', 'pathao');
+    $otherActiveShipmentForPathao = $order->shipments->first(fn ($s) => $s->courier !== 'pathao' && in_array($s->booking_state, ['pending', 'submitting', 'booked', 'outcome_unknown'], true));
+@endphp
+<section class="panel" style="margin-bottom:20px"><div class="panelhead"><h3>Pathao delivery</h3></div>
+@if($pathaoShipment)
+    <p>Booking: <b>{{ $pathaoShipment->booking_state }}</b> · Provider status: <b>{{ $pathaoShipment->provider_status ?? '—' }}</b> · Local status: <b>{{ $pathaoShipment->local_status ?? '—' }}</b></p>
+    @if($pathaoShipment->consignment_id)<p>Consignment: <code>{{ $pathaoShipment->consignment_id }}</code></p>@endif
+    @if($pathaoShipment->failure_reason)<p class="alert alert-error">{{ $pathaoShipment->failure_reason }}</p>@endif
+    @if(in_array($pathaoShipment->booking_state, ['booked', 'outcome_unknown'], true))<form method="POST" action="{{ route('admin.shipments.refresh', $pathaoShipment) }}">@csrf<button class="btn secondary" type="submit">{{ $pathaoShipment->booking_state === 'outcome_unknown' ? 'Reconcile booking' : 'Refresh delivery status' }}</button></form>@endif
+@elseif($otherActiveShipmentForPathao)
+    <p class="muted">This order already has an active {{ ucfirst($otherActiveShipmentForPathao->courier) }} shipment. Cancel or resolve it before booking with Pathao.</p>
+@else
+    <p class="muted">Review the server-calculated COD amount before booking. Booking does not change stock, payment, or order status. Pathao needs the recipient's city and zone (and, where listed, area) picked from its own location list below.</p>
+    <form method="POST" action="{{ route('admin.orders.pathao.book', $order) }}" class="formgrid">@csrf
+        <label>Invoice reference<input class="form-input" value="{{ $order->order_number }}" readonly></label>
+        <label>Recipient name<input class="form-input" value="{{ $order->customer_name }}" readonly></label>
+        <label>Main phone<input class="form-input" value="{{ $order->customer_phone }}" readonly></label>
+        <label class="full">Delivery address<textarea class="form-input" rows="2" readonly>{{ trim($order->customer_address.' '.($order->customer_district ?? '')) }}</textarea></label>
+        <label>Recipient city<select class="form-input" name="recipient_city" id="pathao-city" required><option value="">Loading cities…</option></select></label>
+        <label>Recipient zone<select class="form-input" name="recipient_zone" id="pathao-zone" required disabled><option value="">Choose a city first</option></select></label>
+        <label>Recipient area (optional)<select class="form-input" name="recipient_area" id="pathao-area" disabled><option value="">Choose a zone first</option></select></label>
+        <label>Delivery type<select class="form-input" name="delivery_type"><option value="48" selected>Normal (48 hours)</option><option value="12">On-demand (same day)</option></select></label>
+        <label>Item type<select class="form-input" name="item_type"><option value="2" selected>Parcel</option><option value="1">Document</option></select></label>
+        <label>Item weight (kg)<input class="form-input" type="number" step="0.1" min="0.1" max="50" name="item_weight" value="{{ old('item_weight', '0.5') }}" required></label>
+        <label>COD amount<input class="form-input" value="৳{{ number_format(max(0, (float) $order->total - (float) $order->payments->where('status', 'paid')->sum('amount')), 2) }}" readonly></label>
+        <label>Delivery note<input class="form-input" name="note" maxlength="500" value="{{ old('note') }}"></label>
+        @if($order->status !== 'cancelled')<div class="full"><button class="btn" type="submit">Send to Pathao</button></div>@else<p class="muted">Cancelled orders cannot be sent to Pathao.</p>@endif
+    </form>
+@endif
+</section>
+
+@php
+    $carrybeeShipment = $order->shipments->firstWhere('courier', 'carrybee');
+    $otherActiveShipmentForCarrybee = $order->shipments->first(fn ($s) => $s->courier !== 'carrybee' && in_array($s->booking_state, ['pending', 'submitting', 'booked', 'outcome_unknown'], true));
+@endphp
+<section class="panel" style="margin-bottom:20px"><div class="panelhead"><h3>Carrybee delivery</h3></div>
+@if($carrybeeShipment)
+    <p>Booking: <b>{{ $carrybeeShipment->booking_state }}</b> · Provider status: <b>{{ $carrybeeShipment->provider_status ?? '—' }}</b> · Local status: <b>{{ $carrybeeShipment->local_status ?? '—' }}</b></p>
+    @if($carrybeeShipment->tracking_code)<p>Tracking: <code>{{ $carrybeeShipment->tracking_code }}</code></p>@endif
+    @if($carrybeeShipment->consignment_id)<p>Consignment: <code>{{ $carrybeeShipment->consignment_id }}</code></p>@endif
+    @if($carrybeeShipment->failure_reason)<p class="alert alert-error">{{ $carrybeeShipment->failure_reason }}</p>@endif
+    @if(in_array($carrybeeShipment->booking_state, ['booked', 'outcome_unknown'], true))<form method="POST" action="{{ route('admin.shipments.refresh', $carrybeeShipment) }}">@csrf<button class="btn secondary" type="submit">{{ $carrybeeShipment->booking_state === 'outcome_unknown' ? 'Reconcile booking' : 'Refresh delivery status' }}</button></form>@endif
+@elseif($otherActiveShipmentForCarrybee)
+    <p class="muted">This order already has an active {{ ucfirst($otherActiveShipmentForCarrybee->courier) }} shipment. Cancel or resolve it before booking with Carrybee.</p>
+@else
+    <p class="muted">Review the server-calculated COD amount before booking. Booking does not change stock, payment, or order status. Carrybee needs the recipient's city and zone (and, where listed, area) picked from its own location list below.</p>
+    <form method="POST" action="{{ route('admin.orders.carrybee.book', $order) }}" class="formgrid">@csrf
+        <label>Invoice reference<input class="form-input" value="{{ $order->order_number }}" readonly></label>
+        <label>Recipient name<input class="form-input" value="{{ $order->customer_name }}" readonly></label>
+        <label>Main phone<input class="form-input" value="{{ $order->customer_phone }}" readonly></label>
+        <label class="full">Delivery address<textarea class="form-input" rows="2" name="address" required>{{ old('address', trim($order->customer_address.' '.($order->customer_district ?? ''))) }}</textarea></label>
+        <label>Recipient city<select class="form-input" name="city_id" id="carrybee-city" required><option value="">Loading cities…</option></select></label>
+        <label>Recipient zone<select class="form-input" name="zone_id" id="carrybee-zone" required disabled><option value="">Choose a city first</option></select></label>
+        <label>Recipient area (optional)<select class="form-input" name="area_id" id="carrybee-area" disabled><option value="">Choose a zone first</option></select></label>
+        <label>Weight (kg)<input class="form-input" type="number" step="0.1" min="0.1" max="50" name="weight" value="{{ old('weight', '0.5') }}" required></label>
+        <label>COD amount (৳)<input class="form-input" type="number" step="0.01" min="0" name="cod_amount" value="{{ old('cod_amount', max(0, (float) $order->total - (float) $order->payments->where('status', 'paid')->sum('amount'))) }}" required></label>
+        <label>Delivery note<input class="form-input" name="note" maxlength="500" value="{{ old('note') }}"></label>
+        @if($order->status !== 'cancelled')<div class="full"><button class="btn" type="submit">Send to Carrybee</button></div>@else<p class="muted">Cancelled orders cannot be sent to Carrybee.</p>@endif
     </form>
 @endif
 </section>
@@ -315,3 +410,157 @@
     </section>
 @endif
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    const citySelect = document.getElementById('pathao-city');
+    if (! citySelect) {
+        return;
+    }
+    const zoneSelect = document.getElementById('pathao-zone');
+    const areaSelect = document.getElementById('pathao-area');
+
+    function setOptions(select, items, placeholder) {
+        select.innerHTML = '';
+        const placeholderOption = document.createElement('option');
+        placeholderOption.value = '';
+        placeholderOption.textContent = placeholder;
+        select.appendChild(placeholderOption);
+        items.forEach(function (item) {
+            const option = document.createElement('option');
+            option.value = item.id;
+            option.textContent = item.name;
+            select.appendChild(option);
+        });
+    }
+
+    function loadJson(url) {
+        return fetch(url, {headers: {Accept: 'application/json'}}).then(function (response) {
+            return response.json().then(function (body) {
+                return {ok: response.ok, body: body};
+            });
+        });
+    }
+
+    citySelect.disabled = true;
+    loadJson('{{ route('admin.pathao.cities') }}').then(function (result) {
+        citySelect.disabled = false;
+        setOptions(citySelect, result.ok ? (result.body.data || []) : [], result.ok ? 'Select a city' : (result.body.message || 'Could not load cities'));
+    }).catch(function () {
+        citySelect.disabled = false;
+        setOptions(citySelect, [], 'Could not load cities');
+    });
+
+    citySelect.addEventListener('change', function () {
+        setOptions(zoneSelect, [], 'Choose a city first');
+        zoneSelect.disabled = true;
+        setOptions(areaSelect, [], 'Choose a zone first');
+        areaSelect.disabled = true;
+        if (! citySelect.value) {
+            return;
+        }
+        setOptions(zoneSelect, [], 'Loading zones…');
+        loadJson('{{ route('admin.pathao.zones') }}?city=' + encodeURIComponent(citySelect.value)).then(function (result) {
+            zoneSelect.disabled = false;
+            setOptions(zoneSelect, result.ok ? (result.body.data || []) : [], result.ok ? 'Select a zone' : (result.body.message || 'Could not load zones'));
+        }).catch(function () {
+            zoneSelect.disabled = false;
+            setOptions(zoneSelect, [], 'Could not load zones');
+        });
+    });
+
+    zoneSelect.addEventListener('change', function () {
+        setOptions(areaSelect, [], 'Choose a zone first');
+        areaSelect.disabled = true;
+        if (! zoneSelect.value) {
+            return;
+        }
+        setOptions(areaSelect, [], 'Loading areas…');
+        loadJson('{{ route('admin.pathao.areas') }}?zone=' + encodeURIComponent(zoneSelect.value)).then(function (result) {
+            areaSelect.disabled = false;
+            setOptions(areaSelect, result.ok ? (result.body.data || []) : [], result.ok ? 'None / not listed' : (result.body.message || 'Could not load areas'));
+        }).catch(function () {
+            areaSelect.disabled = false;
+            setOptions(areaSelect, [], 'Could not load areas');
+        });
+    });
+})();
+</script>
+
+<script>
+(function () {
+    const citySelect = document.getElementById('carrybee-city');
+    if (! citySelect) {
+        return;
+    }
+    const zoneSelect = document.getElementById('carrybee-zone');
+    const areaSelect = document.getElementById('carrybee-area');
+
+    function setOptions(select, items, placeholder) {
+        select.innerHTML = '';
+        const placeholderOption = document.createElement('option');
+        placeholderOption.value = '';
+        placeholderOption.textContent = placeholder;
+        select.appendChild(placeholderOption);
+        items.forEach(function (item) {
+            const option = document.createElement('option');
+            option.value = item.id;
+            option.textContent = item.name;
+            select.appendChild(option);
+        });
+    }
+
+    function loadJson(url) {
+        return fetch(url, {headers: {Accept: 'application/json'}}).then(function (response) {
+            return response.json().then(function (body) {
+                return {ok: response.ok, body: body};
+            });
+        });
+    }
+
+    citySelect.disabled = true;
+    loadJson('{{ route('admin.carrybee.cities') }}').then(function (result) {
+        citySelect.disabled = false;
+        setOptions(citySelect, result.ok ? (result.body.data || []) : [], result.ok ? 'Select a city' : (result.body.message || 'Could not load cities'));
+    }).catch(function () {
+        citySelect.disabled = false;
+        setOptions(citySelect, [], 'Could not load cities');
+    });
+
+    citySelect.addEventListener('change', function () {
+        setOptions(zoneSelect, [], 'Choose a city first');
+        zoneSelect.disabled = true;
+        setOptions(areaSelect, [], 'Choose a zone first');
+        areaSelect.disabled = true;
+        if (! citySelect.value) {
+            return;
+        }
+        setOptions(zoneSelect, [], 'Loading zones…');
+        loadJson('{{ route('admin.carrybee.zones') }}?city=' + encodeURIComponent(citySelect.value)).then(function (result) {
+            zoneSelect.disabled = false;
+            setOptions(zoneSelect, result.ok ? (result.body.data || []) : [], result.ok ? 'Select a zone' : (result.body.message || 'Could not load zones'));
+        }).catch(function () {
+            zoneSelect.disabled = false;
+            setOptions(zoneSelect, [], 'Could not load zones');
+        });
+    });
+
+    zoneSelect.addEventListener('change', function () {
+        setOptions(areaSelect, [], 'Choose a zone first');
+        areaSelect.disabled = true;
+        if (! zoneSelect.value) {
+            return;
+        }
+        setOptions(areaSelect, [], 'Loading areas…');
+        loadJson('{{ route('admin.carrybee.areas') }}?zone=' + encodeURIComponent(zoneSelect.value)).then(function (result) {
+            areaSelect.disabled = false;
+            setOptions(areaSelect, result.ok ? (result.body.data || []) : [], result.ok ? 'None / not listed' : (result.body.message || 'Could not load areas'));
+        }).catch(function () {
+            areaSelect.disabled = false;
+            setOptions(areaSelect, [], 'Could not load areas');
+        });
+    });
+})();
+</script>
+@endpush
