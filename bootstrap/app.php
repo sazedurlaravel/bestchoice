@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
         ]);
         $middleware->appendToGroup('web', AuditLogMiddleware::class);
-        $middleware->validateCsrfTokens(except: ['payments/sslcommerz/*']);
+        $middleware->validateCsrfTokens(except: ['payments/sslcommerz/*', 'webhooks/sworborno']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['api_key', 'secret_key']);

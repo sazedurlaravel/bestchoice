@@ -409,6 +409,45 @@
         </div>
     </section>
 @endif
+
+<section class="panel" style="margin-bottom:20px">
+    <div class="panelhead"><h3>Voice Confirmation (Sworborno)</h3></div>
+
+    @if ($order->voice_status === 'confirmed')
+        <p><span style="color:var(--green)">&#10003; Confirmed</span>
+            @if ($order->shipping_thana || $order->shipping_zilla)
+                &middot; থানা: <b>{{ $order->shipping_thana ?? '&#8212;' }}</b>, জেলা: <b>{{ $order->shipping_zilla ?? '&#8212;' }}</b>
+            @endif
+        </p>
+        @if ($order->voice_call_note)<p class="muted">{{ $order->voice_call_note }}</p>@endif
+
+    @elseif ($order->voice_status === 'hold')
+        <p><span style="color:#f59e0b">&#9888; Hold</span>
+            @if ($order->voice_hold_reason) &middot; {{ $order->voice_hold_reason }}@endif
+        </p>
+        @if ($order->voice_call_note)<p class="muted">{{ $order->voice_call_note }}</p>@endif
+        <form method="POST" action="{{ route('admin.orders.voice.call', $order) }}" style="display:inline">
+            @csrf <button class="btn secondary" type="submit">কল আবার করুন</button>
+        </form>
+
+    @elseif (in_array($order->voice_status, ['queued', 'calling']))
+        <p><span style="color:#3b82f6">&#8987; {{ $order->voice_status === 'queued' ? 'Queue-এ আছে' : 'কল চলছে' }}</span></p>
+        <form method="POST" action="{{ route('admin.orders.voice.cancel', $order) }}" style="display:inline">
+            @csrf @method('DELETE') <button class="btn secondary" type="submit">কল বাতিল করুন</button>
+        </form>
+
+    @elseif ($order->voice_status === 'cancelled')
+        <p class="muted">কল বাতিল করা হয়েছে।</p>
+        <form method="POST" action="{{ route('admin.orders.voice.call', $order) }}" style="display:inline">
+            @csrf <button class="btn secondary" type="submit">আবার কল করুন</button>
+        </form>
+
+    @else
+        <form method="POST" action="{{ route('admin.orders.voice.call', $order) }}">
+            @csrf <button class="btn" type="submit">কনফার্মেশন কল করুন</button>
+        </form>
+    @endif
+</section>
 @endsection
 
 @push('scripts')

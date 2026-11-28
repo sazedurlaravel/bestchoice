@@ -17,6 +17,9 @@ use App\Http\Controllers\Admin\PurchaseController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\SupplierController;
+use App\Http\Controllers\Admin\VoiceController;
+use App\Http\Controllers\Admin\VoiceSettingsController;
+use App\Http\Controllers\SworbornoWebhookController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PaymentController;
@@ -68,6 +71,7 @@ Route::post('/payments/sslcommerz/success', [PaymentController::class, 'success'
 Route::post('/payments/sslcommerz/fail', [PaymentController::class, 'fail'])->name('payments.sslcommerz.fail');
 Route::post('/payments/sslcommerz/cancel', [PaymentController::class, 'cancel'])->name('payments.sslcommerz.cancel');
 Route::post('/payments/sslcommerz/ipn', [PaymentController::class, 'ipn'])->name('payments.sslcommerz.ipn');
+Route::post('/webhooks/sworborno', SworbornoWebhookController::class)->name('webhook.sworborno');
 Route::get('/order/confirmation', fn () => session('last_order_number')
     ? view('storefront.checkout.confirmation')
     : redirect()->route('home')
@@ -163,6 +167,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::get('/carrybee/cities', [CourierController::class, 'carrybeeCities'])->name('carrybee.cities');
         Route::get('/carrybee/zones', [CourierController::class, 'carrybeeZones'])->name('carrybee.zones');
         Route::get('/carrybee/areas', [CourierController::class, 'carrybeeAreas'])->name('carrybee.areas');
+        Route::post('/orders/{order}/voice/call', [VoiceController::class, 'requestCall'])->name('orders.voice.call');
+        Route::delete('/orders/{order}/voice/call', [VoiceController::class, 'cancelCall'])->name('orders.voice.cancel');
         Route::post('/orders/bulk-update', [OrderController::class, 'bulkUpdate'])->name('orders.bulk-update');
         Route::patch('/orders/{order}/note', [OrderController::class, 'updateNote'])->name('orders.note');
         Route::patch('/orders/{order}/assign', [OrderController::class, 'updateAssignment'])->name('orders.assign');
@@ -197,6 +203,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::get('/settings/courier/carrybee', [CourierController::class, 'editCarrybee'])->name('settings.courier.carrybee');
         Route::put('/settings/courier/carrybee', [CourierController::class, 'updateCarrybee'])->name('settings.courier.carrybee.update');
         Route::post('/settings/courier/carrybee/test', [CourierController::class, 'testCarrybee'])->middleware('throttle:6,1')->name('settings.courier.carrybee.test');
+        Route::get('/settings/voice', [VoiceSettingsController::class, 'edit'])->name('settings.voice');
+        Route::put('/settings/voice', [VoiceSettingsController::class, 'update'])->name('settings.voice.update');
+        Route::post('/settings/voice/test', [VoiceSettingsController::class, 'test'])->middleware('throttle:6,1')->name('settings.voice.test');
         Route::put('/settings/cod-review', [SettingsController::class, 'updateCodReview'])->name('settings.cod-review.update');
         Route::put('/homepage/layout', [SettingsController::class, 'updateHomepageLayout'])->name('homepage.layout.update');
     });

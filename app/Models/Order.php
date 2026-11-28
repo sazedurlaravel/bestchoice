@@ -12,6 +12,7 @@ class Order extends Model
         'order_number', 'customer_name', 'customer_phone', 'customer_additional_phone', 'customer_address',
         'customer_district', 'delivery_zone', 'subtotal', 'shipping_charge', 'discount_amount', 'coupon_code', 'total',
         'status', 'review_status', 'review_reasons', 'confirmed_by', 'confirmed_at', 'confirmation_note', 'payment_method', 'note', 'admin_note', 'assigned_to', 'user_id', 'checkout_token', 'cancellation_reason', 'cancelled_at',
+        'voice_status', 'voice_hold_reason', 'voice_call_note', 'voice_external_id', 'shipping_thana', 'shipping_zilla',
     ];
 
     protected function casts(): array
