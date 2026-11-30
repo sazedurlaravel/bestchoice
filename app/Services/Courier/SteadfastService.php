@@ -68,9 +68,33 @@ class SteadfastService
             if ($lockedOrder->status === 'cancelled') {
                 throw ValidationException::withMessages(['order' => 'Cancelled orders cannot be sent to Steadfast.']);
             }
-            $existing = $lockedOrder->shipments()->whereIn('booking_state', ['pending', 'submitting', 'booked', 'outcome_unknown'])->first();
-            if ($existing) {
+
+            // Block re-booking if an active shipment already exists.
+            $active = $lockedOrder->shipments()
+                ->where('courier', 'steadfast')
+                ->whereIn('booking_state', ['pending', 'submitting', 'booked', 'outcome_unknown'])
+                ->first();
+            if ($active) {
                 throw ValidationException::withMessages(['shipment' => 'This order already has an active Steadfast shipment.']);
+            }
+
+            // Reuse an existing failed shipment row (avoids the unique-invoice constraint)
+            // rather than trying to INSERT a duplicate.
+            $failed = $lockedOrder->shipments()
+                ->where('courier', 'steadfast')
+                ->where('booking_state', 'failed')
+                ->latest()
+                ->first();
+
+            if ($failed) {
+                $failed->update([
+                    'config_revision' => $setting->config_revision,
+                    'booking_state'   => 'submitting',
+                    'cod_amount'      => $this->codAmount($lockedOrder),
+                    'failure_reason'  => null,
+                ]);
+
+                return $failed->refresh();
             }
 
             return Shipment::create([
