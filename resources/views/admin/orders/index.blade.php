@@ -189,11 +189,15 @@ $total = $statusCounts->sum();
                             <a href="https://wa.me/88{{ ltrim($order->customer_phone, '0') }}?text={{ urlencode('আপনার অর্ডার '.$order->order_number.' সম্পর্কে জানাতে চাই।') }}" target="_blank" rel="noopener" title="WhatsApp এ মেসেজ করুন" class="order-whatsapp"><i class="fa-brands fa-whatsapp"></i> MSG</a>
                         </td>
                         <td style="min-width:120px">
-                            @php($shipmentForId = $order->shipments->first())
-                            @if($shipmentForId && $shipmentForId->consignment_id)
-                                <code style="font-size:11px;word-break:break-all">{{ $shipmentForId->consignment_id }}</code>
-                                @if($shipmentForId && $shipmentForId->tracking_code)
-                                    <br><small class="muted" style="font-size:10px">{{ $shipmentForId->tracking_code }}</small>
+                            @php
+                                $shipmentForId = $order->shipments->first();
+                                $consignmentId = $shipmentForId ? $shipmentForId->consignment_id : null;
+                                $trackingCode = $shipmentForId ? $shipmentForId->tracking_code : null;
+                            @endphp
+                            @if($consignmentId)
+                                <code style="font-size:11px;word-break:break-all">{{ $consignmentId }}</code>
+                                @if($trackingCode)
+                                    <br><small class="muted" style="font-size:10px">{{ $trackingCode }}</small>
                                 @endif
                             @else
                                 <span class="muted">—</span>
