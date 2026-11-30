@@ -190,9 +190,9 @@ $total = $statusCounts->sum();
                         </td>
                         <td style="min-width:120px">
                             @php($shipmentForId = $order->shipments->first())
-                            @if($shipmentForId?->consignment_id)
+                            @if($shipmentForId && $shipmentForId->consignment_id)
                                 <code style="font-size:11px;word-break:break-all">{{ $shipmentForId->consignment_id }}</code>
-                                @if($shipmentForId->tracking_code)
+                                @if($shipmentForId && $shipmentForId->tracking_code)
                                     <br><small class="muted" style="font-size:10px">{{ $shipmentForId->tracking_code }}</small>
                                 @endif
                             @else
