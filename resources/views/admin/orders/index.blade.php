@@ -228,6 +228,12 @@ $total = $statusCounts->sum();
                             @if($shipment)
                                 <span class="order-courier"><i class="fa-solid fa-truck"></i>{{ ucfirst($shipment->courier) }}</span>
                                 <small class="muted d-block">{{ $shipment->local_status ?: $shipment->booking_state }}</small>
+                                @if($shipment->consignment_id)
+                                    <small class="muted d-block" title="Consignment ID" style="font-family:monospace;font-size:11px;word-break:break-all"># {{ $shipment->consignment_id }}</small>
+                                @endif
+                                @if($shipment->tracking_code)
+                                    <small class="muted d-block" title="Tracking Code" style="font-family:monospace;font-size:11px;word-break:break-all">🔍 {{ $shipment->tracking_code }}</small>
+                                @endif
                             @else
                                 <span class="muted">—</span>
                             @endif
