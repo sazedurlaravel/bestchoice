@@ -108,6 +108,7 @@ $total = $statusCounts->sum();
                     <th>ইমেজ</th>
                     <th>প্রোডাক্টস</th>
                     <th>কাস্টমার</th>
+                    <th>কনসাইনমেন্ট</th>
                     <th>সেল স্ট্যাটাস</th>
                     <th>নোট</th>
                     <th title="Fraud Risk Score (rule-based)">Fraud CK</th>
@@ -187,6 +188,17 @@ $total = $statusCounts->sum();
                             <small class="muted">{{ $order->customer_district }}</small><br>
                             <a href="https://wa.me/88{{ ltrim($order->customer_phone, '0') }}?text={{ urlencode('আপনার অর্ডার '.$order->order_number.' সম্পর্কে জানাতে চাই।') }}" target="_blank" rel="noopener" title="WhatsApp এ মেসেজ করুন" class="order-whatsapp"><i class="fa-brands fa-whatsapp"></i> MSG</a>
                         </td>
+                        <td style="min-width:120px">
+                            @php($shipmentForId = $order->shipments->first())
+                            @if($shipmentForId?->consignment_id)
+                                <code style="font-size:11px;word-break:break-all">{{ $shipmentForId->consignment_id }}</code>
+                                @if($shipmentForId->tracking_code)
+                                    <br><small class="muted" style="font-size:10px">{{ $shipmentForId->tracking_code }}</small>
+                                @endif
+                            @else
+                                <span class="muted">—</span>
+                            @endif
+                        </td>
                         <td class="order-status-cell">
                             <span class="order-status-badge" style="{{ $badgeStyle }}">{{ $order->status_label }}</span>
                             <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="order-status-form">
@@ -228,12 +240,6 @@ $total = $statusCounts->sum();
                             @if($shipment)
                                 <span class="order-courier"><i class="fa-solid fa-truck"></i>{{ ucfirst($shipment->courier) }}</span>
                                 <small class="muted d-block">{{ $shipment->local_status ?: $shipment->booking_state }}</small>
-                                @if($shipment->consignment_id)
-                                    <small class="muted d-block" title="Consignment ID" style="font-family:monospace;font-size:11px;word-break:break-all"># {{ $shipment->consignment_id }}</small>
-                                @endif
-                                @if($shipment->tracking_code)
-                                    <small class="muted d-block" title="Tracking Code" style="font-family:monospace;font-size:11px;word-break:break-all">🔍 {{ $shipment->tracking_code }}</small>
-                                @endif
                             @else
                                 <span class="muted">—</span>
                             @endif
@@ -241,7 +247,7 @@ $total = $statusCounts->sum();
                         <td><b>৳{{ number_format($order->total, 0) }}</b><br><small class="muted">{{ $order->payment_method === 'cash_on_delivery' ? 'COD' : 'অনলাইন' }}</small></td>
                     </tr>
                 @empty
-                    <tr><td colspan="11" class="empty">কোনো অর্ডার পাওয়া যায়নি।</td></tr>
+                    <tr><td colspan="12" class="empty">কোনো অর্ডার পাওয়া যায়নি।</td></tr>
                 @endforelse
             </tbody>
         </table>
