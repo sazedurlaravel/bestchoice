@@ -12,6 +12,7 @@ use App\Services\Courier\CarrybeeService;
 use App\Services\Courier\PaperflyService;
 use App\Services\Courier\PathaoService;
 use App\Services\Courier\SteadfastService;
+use App\Services\Orders\FraudBdService;
 use App\Services\Orders\FraudScoreService;
 use App\Services\Orders\OrderLifecycleService;
 use App\Services\Orders\OrderReviewService;
@@ -59,10 +60,14 @@ class OrderController extends Controller
         $orders = $query->paginate(25)->withQueryString();
         $statusCounts = Order::query()->selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status');
         $couriers = Shipment::query()->whereNotNull('courier')->distinct()->orderBy('courier')->pluck('courier');
+        $fraudBdService = app(FraudBdService::class);
+        $fraudBdResults = $fraudBdService->isConfigured()
+            ? $fraudBdService->checkMany($orders->getCollection()->pluck('customer_phone')->unique()->filter()->values()->all())
+            : [];
         $fraudScores = app(FraudScoreService::class)->scoreMany($orders->getCollection());
         $configuredCouriers = CourierSetting::query()->where('enabled', true)->orderBy('courier')->pluck('courier');
 
-        return view('admin.orders.index', compact('orders', 'statusCounts', 'couriers', 'fraudScores', 'configuredCouriers'));
+        return view('admin.orders.index', compact('orders', 'statusCounts', 'couriers', 'fraudScores', 'fraudBdResults', 'configuredCouriers'));
     }
 
     public function show(Order $order): View

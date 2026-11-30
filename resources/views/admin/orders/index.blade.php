@@ -222,10 +222,36 @@ $total = $statusCounts->sum();
                             $fraudScore = $fraudScores[$order->id] ?? 0;
                             $fraudColor = $fraudScore >= 70 ? '#dc2626' : ($fraudScore >= 40 ? '#d97706' : '#16a34a');
                             $fraudBg    = $fraudScore >= 70 ? '#fee2e2' : ($fraudScore >= 40 ? '#fef3c7' : '#dcfce7');
+                            $fraudRiskLabel = $fraudScore >= 70 ? 'উচ্চ ঝুঁকি' : ($fraudScore >= 40 ? 'মাঝারি ঝুঁকি' : 'কম ঝুঁকি');
+
+                            // Build tooltip from FraudBD real data if available
+                            $fPhone = preg_replace('/\D/', '', $order->customer_phone ?? '');
+                            if (str_starts_with($fPhone, '880') && strlen($fPhone) === 13) { $fPhone = '0'.substr($fPhone, 3); }
+                            $fData  = $fraudBdResults[$fPhone] ?? null;
+                            if ($fData && ($fData['available'] ?? false)) {
+                                $fTooltip = "FraudBD ডেটা
+মোট: {$fData['total']} | সফল: {$fData['success']} | বাতিল: {$fData['cancel']}
+সফলের হার: {$fData['successRate']}% | বাতিলের হার: {$fData['cancelRate']}%";
+                                foreach ($fData['couriers'] as $fc) {
+                                    if ($fc['total'] > 0) {
+                                        $fTooltip .= "
+".ucfirst($fc['courier']).": {$fc['success']}✓ {$fc['cancel']}✗ ({$fc['total']} টি)";
+                                    }
+                                }
+                                $fTooltip .= "
+রিস্ক স্কোর: {$fraudScore}% ({$fraudRiskLabel})";
+                            } elseif ($fData === null && !empty($fraudBdResults)) {
+                                $fTooltip = "FraudBD: ইতিহাস নেই
+রিস্ক স্কোর: {$fraudScore}% ({$fraudRiskLabel})";
+                            } else {
+                                $fTooltip = "রিস্ক স্কোর: {$fraudScore}%
+{$fraudRiskLabel}
+(স্থানীয় নিয়ম ভিত্তিক)";
+                            }
                         @endphp
                         <td style="text-align:center;min-width:70px">
-                            <span title="ফ্রড রিস্ক: {{ $fraudScore }}%&#10;{{ $fraudScore >= 70 ? 'উচ্চ ঝুঁকি' : ($fraudScore >= 40 ? 'মাঝারি ঝুঁকি' : 'কম ঝুঁকি') }}"
-                                  style="display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:800;background:{{ $fraudBg }};color:{{ $fraudColor }};min-width:48px">
+                            <span title="{{ $fTooltip }}"
+                                  style="display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:800;background:{{ $fraudBg }};color:{{ $fraudColor }};min-width:48px;cursor:help">
                                 {{ $fraudScore }}%
                             </span>
                         </td>

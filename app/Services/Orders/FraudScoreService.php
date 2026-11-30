@@ -6,24 +6,143 @@ use App\Models\Order;
 use Illuminate\Support\Collection;
 
 /**
- * Computes a simple rule-based fraud risk score (0–100) for an order.
+ * Computes a fraud risk score (0–100) for an order.
  *
- * Rules:
- *  +30  Cash on delivery (highest single signal)
- *  +25  Customer has ≥1 cancelled order on the same phone
- *  +20  Brand-new customer (no prior completed/delivered order on this phone)
- *  +10  High value order (total ≥ 2000 ৳)
- *  +15  Burst orders: ≥2 other orders today from the same phone
- *  +5   Address is very short / district missing
+ * When a FraudBD API key is configured, the score is primarily driven by
+ * real courier delivery history (cancel rate across Steadfast, Pathao, etc.).
+ * Local rule-based signals are added on top as secondary factors.
+ *
+ * FraudBD-driven scoring:
+ *  - Cancel rate ≥ 60%  → +50
+ *  - Cancel rate ≥ 40%  → +35
+ *  - Cancel rate ≥ 20%  → +20
+ *  - No history at all  → +15 (new/unknown customer)
+ *  - COD payment        → +10
+ *  - High value ≥ 2000৳ → +5
+ *  - Bad address        → +5
+ *
+ * Rules-only scoring (no API key):
+ *  +30  COD
+ *  +25  Cancelled order in local history
+ *  +20  No prior delivered order
+ *  +10  High value ≥ 2000৳
+ *  +10  Multiple orders today
+ *  +5   Incomplete address
  */
 class FraudScoreService
 {
+    public function __construct(private readonly FraudBdService $fraudBd) {}
+
     /**
-     * Scores a single order. Pass a pre-fetched history collection to avoid N+1 queries.
+     * Scores a single order.
      *
-     * @param  Collection<int,Order>|null  $historyByPhone  All previous orders for this phone, keyed by id.
+     * @param  Collection<int,Order>|null  $historyByPhone
+     * @param  array<string,mixed>|null    $fraudBdData     Pre-fetched FraudBD result for this phone
      */
-    public function score(Order $order, ?Collection $historyByPhone = null): int
+    public function score(Order $order, ?Collection $historyByPhone = null, ?array $fraudBdData = null): int
+    {
+        if ($this->fraudBd->isConfigured()) {
+            if ($fraudBdData === null) {
+                $fraudBdData = $this->fraudBd->check($order->customer_phone);
+            }
+
+            return $this->scoreWithFraudBd($order, $fraudBdData);
+        }
+
+        return $this->scoreRulesOnly($order, $historyByPhone);
+    }
+
+    /**
+     * Scores a whole collection of orders efficiently.
+     *
+     * @param  Collection<int,Order>  $orders
+     * @return array<int,int> Map of order id → score
+     */
+    public function scoreMany(Collection $orders): array
+    {
+        if ($this->fraudBd->isConfigured()) {
+            return $this->scoreManyWithFraudBd($orders);
+        }
+
+        return $this->scoreManyRulesOnly($orders);
+    }
+
+    // -------------------------------------------------------------------------
+    // FraudBD-driven scoring
+    // -------------------------------------------------------------------------
+
+    /**
+     * @param  array<string,mixed>|null  $data
+     */
+    private function scoreWithFraudBd(Order $order, ?array $data): int
+    {
+        $score = 0;
+
+        if ($data === null || ! ($data['available'] ?? false)) {
+            // API unavailable — fall back to lightweight rules
+            $score += 15; // unknown history is a mild risk signal
+        } elseif ($data['total'] === 0) {
+            // No courier history — brand-new customer
+            $score += 15;
+        } else {
+            $cancelRate = (float) $data['cancelRate'];
+
+            if ($cancelRate >= 60) {
+                $score += 50;
+            } elseif ($cancelRate >= 40) {
+                $score += 35;
+            } elseif ($cancelRate >= 20) {
+                $score += 20;
+            }
+            // Cancel rate < 20% → no additional risk from history
+        }
+
+        // Secondary signals
+        if ($order->payment_method === 'cash_on_delivery') {
+            $score += 10;
+        }
+
+        if ((float) $order->total >= 2000) {
+            $score += 5;
+        }
+
+        if (empty($order->customer_district) || mb_strlen((string) $order->customer_address) < 15) {
+            $score += 5;
+        }
+
+        return min($score, 100);
+    }
+
+    /**
+     * @param  Collection<int,Order>  $orders
+     * @return array<int,int>
+     */
+    private function scoreManyWithFraudBd(Collection $orders): array
+    {
+        $phones = $orders->pluck('customer_phone')->unique()->filter()->values()->all();
+        $fraudBdResults = $this->fraudBd->checkMany($phones);
+
+        $scores = [];
+        foreach ($orders as $order) {
+            $phone = preg_replace('/\D/', '', (string) $order->customer_phone);
+            if (str_starts_with($phone, '880') && strlen($phone) === 13) {
+                $phone = '0'.substr($phone, 3);
+            }
+            $data = $fraudBdResults[$phone] ?? null;
+            $scores[$order->id] = $this->scoreWithFraudBd($order, $data);
+        }
+
+        return $scores;
+    }
+
+    // -------------------------------------------------------------------------
+    // Rules-only scoring (fallback when no API key)
+    // -------------------------------------------------------------------------
+
+    /**
+     * @param  Collection<int,Order>|null  $historyByPhone
+     */
+    private function scoreRulesOnly(Order $order, ?Collection $historyByPhone = null): int
     {
         if ($historyByPhone === null) {
             $historyByPhone = Order::query()
@@ -34,29 +153,24 @@ class FraudScoreService
 
         $score = 0;
 
-        // COD
         if ($order->payment_method === 'cash_on_delivery') {
             $score += 30;
         }
 
-        // Cancelled history
         $hasCancelled = $historyByPhone->contains(fn (Order $o) => $o->status === 'cancelled');
         if ($hasCancelled) {
             $score += 25;
         }
 
-        // New customer — no prior delivered/completed order
         $hasDelivered = $historyByPhone->contains(fn (Order $o) => $o->status === 'delivered');
         if (! $hasDelivered) {
             $score += 20;
         }
 
-        // High value
         if ((float) $order->total >= 2000) {
             $score += 10;
         }
 
-        // Multiple orders today from same phone
         $todayCount = $historyByPhone->filter(
             fn (Order $o) => $o->created_at->isSameDay($order->created_at)
         )->count();
@@ -64,8 +178,7 @@ class FraudScoreService
             $score += 10;
         }
 
-        // Incomplete address
-        if (empty($order->customer_district) || mb_strlen($order->customer_address) < 15) {
+        if (empty($order->customer_district) || mb_strlen((string) $order->customer_address) < 15) {
             $score += 5;
         }
 
@@ -73,16 +186,13 @@ class FraudScoreService
     }
 
     /**
-     * Scores a whole paginated/collection of orders efficiently (one extra query per unique phone).
-     *
      * @param  Collection<int,Order>  $orders
-     * @return array<int,int> Map of order id → score
+     * @return array<int,int>
      */
-    public function scoreMany(Collection $orders): array
+    private function scoreManyRulesOnly(Collection $orders): array
     {
         $phones = $orders->pluck('customer_phone')->unique()->values()->all();
 
-        // Load all history for these phones in one query
         $orderIds = $orders->pluck('id')->all();
         $history = Order::query()
             ->whereIn('customer_phone', $phones)
@@ -93,7 +203,7 @@ class FraudScoreService
         $scores = [];
         foreach ($orders as $order) {
             $phoneHistory = $history->get($order->customer_phone, collect());
-            $scores[$order->id] = $this->score($order, $phoneHistory);
+            $scores[$order->id] = $this->scoreRulesOnly($order, $phoneHistory);
         }
 
         return $scores;
