@@ -22,7 +22,7 @@
             'সেটিংস' => 'Settings', 'স্টোর সেটিংস' => 'Store Settings', 'স্টোরের নাম' => 'Store Name', 'যোগাযোগের তথ্য' => 'Contact Information', 'ডেলিভারি' => 'Delivery', 'সংরক্ষণ' => 'Save',
             'অডিট লগ' => 'Audit Logs', 'সময়' => 'Time', 'ব্যবহারকারী' => 'User', 'ইভেন্ট' => 'Event', 'বিবরণ' => 'Description', 'কোনো রেকর্ড পাওয়া যায়নি।' => 'No records found.', 'কোনো তথ্য পাওয়া যায়নি।' => 'No data found.', 'কোনো পণ্য পাওয়া যায়নি।' => 'No products found.', 'কোনো পেমেন্ট পাওয়া যায়নি।' => 'No payments found.', 'কোনো সরবরাহকারী নেই।' => 'No suppliers found.',
             'অপেক্ষমাণ' => 'Pending', 'প্রক্রিয়াকরণ' => 'Processing', 'পাঠানো হয়েছে' => 'Shipped', 'ডেলিভারি হয়েছে' => 'Delivered', 'বাতিল' => 'Cancelled', 'সফল' => 'Successful', 'ব্যর্থ' => 'Failed', 'প্রত্যাখ্যাত' => 'Rejected', 'অনুমোদিত' => 'Approved', 'প্রয়োজনীয়' => 'Required', 'মূল পণ্য' => 'Main product', 'পরবর্তী পদক্ষেপ' => 'Next action', 'আর কোনো পদক্ষেপ নেই।' => 'No further action.', 'রিটার্ন' => 'Return', 'রিটার্ন অনুরোধ' => 'Return Request', 'পণ্য রিটার্ন' => 'Product Return', 'রিটার্ন আপডেট করুন' => 'Update Return', 'স্টকে ফেরত' => 'Restocked',
-            'মুছে ফেলবেন?' => 'Delete?', 'রিপোর্ট দেখুন' => 'View Report', 'Best Choice Online Shopping-এর বর্তমান সারসংক্ষেপ' => 'Current Best Choice Online Shopping summary', 'ক্রয়মূল্য বাদ দিয়ে' => 'Excluding buying price', 'অর্ডার তালিকা' => 'Order list', 'সব অর্ডার' => 'All orders', 'কাস্টমার দেখুন' => 'View customers', 'সীমা' => 'Threshold', 'স্টকের পণ্য' => 'stock products', 'স্টকের' => 'stock', 'স্বাভাবিক' => 'normal', 'লাভের হিসাবে ধরা হয়নি।' => 'not included in the profit calculation.', 'না দেওয়া' => 'not provided', 'অর্ডারের পরিমাণ' => 'Order quantity', 'কাস্টমারের' => "customer's", 'অর্ডারের' => "order's", 'পণ্যের' => "product's", 'পণ্যগুলো' => 'products', 'ক্যাশ অন ডেলিভারি' => 'Cash on Delivery', 'পদ্ধতি' => 'Method', 'এই অর্ডারের' => 'This order has', 'বেছে নিন' => 'Select', 'রিটার্নের' => 'Return', 'সম্পন্ন' => 'Completed', 'শুরু' => 'Started', 'অনুরোধকৃত' => 'Requested', 'ফেরত গৃহীত' => 'Received', 'দেখুন' => 'View', 'তালিকা' => 'List', 'যোগ' => 'Add', 'করুন' => '', 'হয়েছে' => 'completed', 'হয়েছে।' => 'completed.', 'কোনো' => 'No', 'টি' => 'items', 'সর্বস্বত্ব সংরক্ষিত' => 'All rights reserved',
+            'মুছে ফেলবেন?' => 'Delete?', 'রিপোর্ট দেখুন' => 'View Report', 'ক্রয়মূল্য বাদ দিয়ে' => 'Excluding buying price', 'অর্ডার তালিকা' => 'Order list', 'সব অর্ডার' => 'All orders', 'কাস্টমার দেখুন' => 'View customers', 'সীমা' => 'Threshold', 'স্টকের পণ্য' => 'stock products', 'স্টকের' => 'stock', 'স্বাভাবিক' => 'normal', 'লাভের হিসাবে ধরা হয়নি।' => 'not included in the profit calculation.', 'না দেওয়া' => 'not provided', 'অর্ডারের পরিমাণ' => 'Order quantity', 'কাস্টমারের' => "customer's", 'অর্ডারের' => "order's", 'পণ্যের' => "product's", 'পণ্যগুলো' => 'products', 'ক্যাশ অন ডেলিভারি' => 'Cash on Delivery', 'পদ্ধতি' => 'Method', 'এই অর্ডারের' => 'This order has', 'বেছে নিন' => 'Select', 'রিটার্নের' => 'Return', 'সম্পন্ন' => 'Completed', 'শুরু' => 'Started', 'অনুরোধকৃত' => 'Requested', 'ফেরত গৃহীত' => 'Received', 'দেখুন' => 'View', 'তালিকা' => 'List', 'যোগ' => 'Add', 'করুন' => '', 'হয়েছে' => 'completed', 'হয়েছে।' => 'completed.', 'কোনো' => 'No', 'টি' => 'items', 'সর্বস্বত্ব সংরক্ষিত' => 'All rights reserved',
         ];
         foreach (['টি', 'করুন', 'যোগ', 'কোনো', 'হয়েছে'] as $unsafeTranslation) {
             unset($adminTranslations[$unsafeTranslation]);
@@ -56,7 +56,7 @@
         $adminTitle = trim($__env->yieldContent('title')) ?: 'Admin Panel';
         $adminTitle = strtr($adminTitle, $adminTranslations);
     @endphp
-    <title>{{ $adminTitle }} | Best Choice</title>
+    <title>{{ $adminTitle }} | {{ $storeName }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -76,7 +76,7 @@
             <li class="nav-item dropdown user-menu">
                 <a href="#" class="nav-link dropdown-toggle" data-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-circle-user mr-1"></i><span>{{ auth()->user()->name }}</span></a>
                 <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
-                    <li class="user-header bg-success"><i class="fa-solid fa-user-tie fa-3x"></i><p>{{ auth()->user()->name }}<small>Best Choice Store Manager</small></p></li>
+                    <li class="user-header bg-success"><i class="fa-solid fa-user-tie fa-3x"></i><p>{{ auth()->user()->name }}<small>{{ $storeName }} Store Manager</small></p></li>
                     <li class="user-footer d-flex justify-content-between align-items-center"><a href="{{ route('home') }}" class="btn btn-default btn-flat">Store</a><form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-default btn-flat" type="submit">Log out</button></form></li>
                 </ul>
             </li>
@@ -86,7 +86,7 @@
     <aside class="main-sidebar sidebar-dark-success elevation-4">
         <a href="{{ route('admin.dashboard') }}" class="brand-link">
             <span class="brand-image img-circle elevation-2 d-inline-flex align-items-center justify-content-center bg-warning text-success"><i class="fa-solid fa-check"></i></span>
-            <span class="brand-text">Best Choice <small class="d-block" style="font-size:9px;letter-spacing:2px">ADMIN PANEL</small></span>
+            <span class="brand-text">{{ $storeName }} <small class="d-block" style="font-size:9px;letter-spacing:2px">ADMIN PANEL</small></span>
         </a>
         <div class="sidebar">
             <div class="user-panel mt-3 pb-3 mb-3 d-flex align-items-center">
@@ -129,7 +129,7 @@
             </div>
         </section>
     </div>
-    <footer class="main-footer text-sm"><strong>Best Choice Online Shopping</strong><span class="float-right d-none d-sm-inline">AdminLTE 3</span></footer>
+    <footer class="main-footer text-sm"><strong>{{ $storeName }}</strong><span class="float-right d-none d-sm-inline">AdminLTE 3</span></footer>
 </div>
 @include('partials.flash-alerts')
 @stack('scripts')

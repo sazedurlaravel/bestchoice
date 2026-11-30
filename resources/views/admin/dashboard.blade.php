@@ -2,7 +2,7 @@
 @section('title', 'ড্যাশবোর্ড')
 @section('content')
 <div class="pagehead">
-    <div><h1>ড্যাশবোর্ড</h1><div class="sub">Best Choice Online Shopping-এর বর্তমান সারসংক্ষেপ</div></div>
+    <div><h1>ড্যাশবোর্ড</h1><div class="sub">{{ $storeName }}-এর বর্তমান সারসংক্ষেপ</div></div>
     <a class="btn" href="{{ route('admin.orders') }}"><i class="fa-solid fa-bag-shopping"></i> অর্ডার দেখুন</a>
 </div>
 

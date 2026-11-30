@@ -62,8 +62,16 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        View::composer('layouts.admin', function ($view): void {
-            $view->with('faviconUrl', StoreSetting::query()->where('key', 'favicon_url')->value('value'));
+        View::composer(['layouts.admin', 'layouts.admin-product', 'layouts.auth'], function ($view): void {
+            $adminSettings = StoreSetting::query()
+                ->whereIn('key', ['store_name', 'store_tagline', 'favicon_url'])
+                ->pluck('value', 'key')
+                ->all();
+            $view->with([
+                'faviconUrl'   => $adminSettings['favicon_url'] ?? null,
+                'storeName'    => $adminSettings['store_name'] ?? config('app.name'),
+                'storeTagline' => $adminSettings['store_tagline'] ?? 'Online Shopping',
+            ]);
         });
 
         View::composer('layouts.storefront', function ($view): void {
