@@ -5,11 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Permissions-Policy" content="notifications=()">
     <script>
-        // Prevent any push notification permission prompts
+        // Register a no-op service worker that immediately unregisters itself,
+        // clearing any old service workers that may request push notifications.
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(function(registrations) {
-                for (let r of registrations) { r.unregister(); }
-            });
+            navigator.serviceWorker.register('/sw.js');
         }
     </script>
     <title>{{ $title ?? $storeName }}</title>
