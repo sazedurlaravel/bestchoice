@@ -404,7 +404,9 @@ class ProductController extends Controller
         }
 
         foreach ($product->variants as $variant) {
-            $copy->variants()->create($variant->only(['name', 'value', 'price', 'stock_quantity', 'sku']));
+            $variantData = $variant->only(['name', 'value', 'price', 'stock_quantity', 'sku']);
+            $variantData['sku'] = $variant->sku.'-'.strtoupper(Str::random(4));
+            $copy->variants()->create($variantData);
         }
 
         return redirect()->route('admin.products.edit', $copy)
