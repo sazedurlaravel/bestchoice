@@ -108,6 +108,10 @@
                             <div class="row-actions">
                                 <a href="{{ route('products.show', $product) }}" target="_blank" class="iconbtn" title="View in Store"><i class="fa-solid fa-eye"></i></a>
                                 <a href="{{ route('admin.products.edit', $product) }}" class="iconbtn" title="Edit"><i class="fa-solid fa-pen"></i></a>
+                                <form method="POST" action="{{ route('admin.products.duplicate', $product) }}" onsubmit="return confirm('Duplicate “{{ addslashes($product->name) }}”? A draft copy will be created.')">
+                                    @csrf
+                                    <button type="submit" class="iconbtn" title="Duplicate"><i class="fa-solid fa-copy"></i></button>
+                                </form>
                                 <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Delete “{{ addslashes($product->name) }}”? This action cannot be undone.')">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="iconbtn danger" title="Delete"><i class="fa-solid fa-trash"></i></button>

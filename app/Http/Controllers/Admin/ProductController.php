@@ -390,6 +390,27 @@ class ProductController extends Controller
         return redirect()->route('admin.products')->with('success', 'পণ্য এবং এর সংশ্লিষ্ট রেকর্ড স্থায়ীভাবে মুছে ফেলা হয়েছে।');
     }
 
+    public function duplicate(Product $product): RedirectResponse
+    {
+        $copy = $product->replicate(['slug', 'sku']);
+        $copy->name = $product->name.' (Copy)';
+        $copy->slug = Str::slug($copy->name).'-'.Str::lower(Str::random(5));
+        $copy->sku  = $product->sku.'-COPY-'.strtoupper(Str::random(4));
+        $copy->is_active = false;
+        $copy->save();
+
+        foreach ($product->images as $image) {
+            $copy->images()->create(['image_path' => $image->image_path, 'sort_order' => $image->sort_order]);
+        }
+
+        foreach ($product->variants as $variant) {
+            $copy->variants()->create($variant->only(['name', 'value', 'price', 'stock_quantity', 'sku']));
+        }
+
+        return redirect()->route('admin.products.edit', $copy)
+            ->with('success', '"'.$product->name.'" কপি করা হয়েছে। অনুগ্রহ করে বিস্তারিত যাচাই করুন।');
+    }
+
     public function bulkDestroy(Request $request): RedirectResponse
     {
         $data = $request->validate([
