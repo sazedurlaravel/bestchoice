@@ -31,7 +31,7 @@ use Illuminate\Support\Collection;
  */
 class FraudScoreService
 {
-    public function __construct(private readonly FraudBdService $fraudBd) {}
+    public function __construct(private readonly FraudBdService $fraudBd, private readonly SteadfastFraudService $steadfastFraud) {}
 
     /**
      * Scores a single order.
@@ -49,6 +49,12 @@ class FraudScoreService
             return $this->scoreWithFraudBd($order, $fraudBdData);
         }
 
+        if ($this->steadfastFraud->isConfigured()) {
+            $data = $this->steadfastFraud->check($order->customer_phone);
+
+            return $this->scoreWithCourierHistory($order, $data);
+        }
+
         return $this->scoreRulesOnly($order, $historyByPhone);
     }
 
@@ -64,6 +70,10 @@ class FraudScoreService
             return $this->scoreManyWithFraudBd($orders);
         }
 
+        if ($this->steadfastFraud->isConfigured()) {
+            return $this->scoreManyWithSteadfastFraud($orders);
+        }
+
         return $this->scoreManyRulesOnly($orders);
     }
 
@@ -76,41 +86,7 @@ class FraudScoreService
      */
     private function scoreWithFraudBd(Order $order, ?array $data): int
     {
-        $score = 0;
-
-        if ($data === null || ! ($data['available'] ?? false)) {
-            // API unavailable — fall back to lightweight rules
-            $score += 15; // unknown history is a mild risk signal
-        } elseif ($data['total'] === 0) {
-            // No courier history — brand-new customer
-            $score += 15;
-        } else {
-            $cancelRate = (float) $data['cancelRate'];
-
-            if ($cancelRate >= 60) {
-                $score += 50;
-            } elseif ($cancelRate >= 40) {
-                $score += 35;
-            } elseif ($cancelRate >= 20) {
-                $score += 20;
-            }
-            // Cancel rate < 20% → no additional risk from history
-        }
-
-        // Secondary signals
-        if ($order->payment_method === 'cash_on_delivery') {
-            $score += 10;
-        }
-
-        if ((float) $order->total >= 2000) {
-            $score += 5;
-        }
-
-        if (empty($order->customer_district) || mb_strlen((string) $order->customer_address) < 15) {
-            $score += 5;
-        }
-
-        return min($score, 100);
+        return $this->scoreWithCourierHistory($order, $data);
     }
 
     /**
@@ -133,6 +109,72 @@ class FraudScoreService
         }
 
         return $scores;
+    }
+
+    // -------------------------------------------------------------------------
+    // Steadfast fraud_check scoring (free — uses existing merchant credentials)
+    // -------------------------------------------------------------------------
+
+    /**
+     * @param  Collection<int,Order>  $orders
+     * @return array<int,int>
+     */
+    private function scoreManyWithSteadfastFraud(Collection $orders): array
+    {
+        $phones = $orders->pluck('customer_phone')->unique()->filter()->values()->all();
+        $fraudResults = $this->steadfastFraud->checkMany($phones);
+
+        $scores = [];
+        foreach ($orders as $order) {
+            $phone = preg_replace('/\D/', '', (string) $order->customer_phone);
+            if (str_starts_with($phone, '880') && strlen($phone) === 13) {
+                $phone = '0'.substr($phone, 3);
+            }
+            $data = $fraudResults[$phone] ?? null;
+            $scores[$order->id] = $this->scoreWithCourierHistory($order, $data);
+        }
+
+        return $scores;
+    }
+
+    /**
+     * Generic courier-history scoring used for both FraudBD and Steadfast results.
+     *
+     * @param  array<string,mixed>|null  $data
+     */
+    private function scoreWithCourierHistory(Order $order, ?array $data): int
+    {
+        $score = 0;
+
+        if ($data === null || ! ($data['available'] ?? false)) {
+            $score += 15; // unknown history is a mild risk signal
+        } elseif ($data['total'] === 0) {
+            $score += 15; // brand-new customer
+        } else {
+            $cancelRate = (float) $data['cancelRate'];
+
+            if ($cancelRate >= 60) {
+                $score += 50;
+            } elseif ($cancelRate >= 40) {
+                $score += 35;
+            } elseif ($cancelRate >= 20) {
+                $score += 20;
+            }
+        }
+
+        if ($order->payment_method === 'cash_on_delivery') {
+            $score += 10;
+        }
+
+        if ((float) $order->total >= 2000) {
+            $score += 5;
+        }
+
+        if (empty($order->customer_district) || mb_strlen((string) $order->customer_address) < 15) {
+            $score += 5;
+        }
+
+        return min($score, 100);
     }
 
     // -------------------------------------------------------------------------

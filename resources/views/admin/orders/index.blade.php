@@ -224,24 +224,40 @@ $total = $statusCounts->sum();
                             $fraudBg    = $fraudScore >= 70 ? '#fee2e2' : ($fraudScore >= 40 ? '#fef3c7' : '#dcfce7');
                             $fraudRiskLabel = $fraudScore >= 70 ? 'উচ্চ ঝুঁকি' : ($fraudScore >= 40 ? 'মাঝারি ঝুঁকি' : 'কম ঝুঁকি');
 
-                            // Build tooltip from FraudBD real data if available
+                            // Build tooltip — prefer FraudBD, fall back to Steadfast fraud_check, then local rules
                             $fPhone = preg_replace('/\D/', '', $order->customer_phone ?? '');
                             if (str_starts_with($fPhone, '880') && strlen($fPhone) === 13) { $fPhone = '0'.substr($fPhone, 3); }
-                            $fData  = $fraudBdResults[$fPhone] ?? null;
+
+                            $fData          = $fraudBdResults[$fPhone] ?? null;
+                            $fSteadfast     = $steadfastFraudResults[$fPhone] ?? null;
+                            $fActiveSource  = null;
+                            $fActiveData    = null;
+
                             if ($fData && ($fData['available'] ?? false)) {
-                                $fTooltip = "FraudBD ডেটা
-মোট: {$fData['total']} | সফল: {$fData['success']} | বাতিল: {$fData['cancel']}
-সফলের হার: {$fData['successRate']}% | বাতিলের হার: {$fData['cancelRate']}%";
-                                foreach ($fData['couriers'] as $fc) {
-                                    if ($fc['total'] > 0) {
-                                        $fTooltip .= "
+                                $fActiveSource = 'FraudBD';
+                                $fActiveData   = $fData;
+                            } elseif ($fSteadfast && ($fSteadfast['available'] ?? false)) {
+                                $fActiveSource = 'Steadfast';
+                                $fActiveData   = $fSteadfast;
+                            }
+
+                            if ($fActiveData) {
+                                $fTooltip = "{$fActiveSource} কুরিয়ার ইতিহাস
+মোট: {$fActiveData['total']} | সফল: {$fActiveData['success']} | বাতিল: {$fActiveData['cancel']}
+সফলের হার: {$fActiveData['successRate']}% | বাতিলের হার: {$fActiveData['cancelRate']}%";
+                                if (isset($fActiveData['couriers'])) {
+                                    foreach ($fActiveData['couriers'] as $fc) {
+                                        if (($fc['total'] ?? 0) > 0) {
+                                            $fTooltip .= "
 ".ucfirst($fc['courier']).": {$fc['success']}✓ {$fc['cancel']}✗ ({$fc['total']} টি)";
+                                        }
                                     }
                                 }
                                 $fTooltip .= "
 রিস্ক স্কোর: {$fraudScore}% ({$fraudRiskLabel})";
-                            } elseif ($fData === null && !empty($fraudBdResults)) {
-                                $fTooltip = "FraudBD: ইতিহাস নেই
+                            } elseif (!empty($fraudBdResults) || !empty($steadfastFraudResults)) {
+                                $src = !empty($fraudBdResults) ? 'FraudBD' : 'Steadfast';
+                                $fTooltip = "{$src}: ইতিহাস নেই
 রিস্ক স্কোর: {$fraudScore}% ({$fraudRiskLabel})";
                             } else {
                                 $fTooltip = "রিস্ক স্কোর: {$fraudScore}%

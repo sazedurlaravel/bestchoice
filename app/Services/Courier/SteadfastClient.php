@@ -32,6 +32,11 @@ class SteadfastClient
         return $this->request()->get('/status_by_invoice/'.rawurlencode($invoice));
     }
 
+    public function courierScore(string $phone): \Illuminate\Http\Client\Response
+    {
+        return $this->request()->get('/fraud_check/score/'.rawurlencode($phone));
+    }
+
     private function request(bool $retryRead = true)
     {
         $request = Http::baseUrl(rtrim((string) config('services.steadfast.base_url'), '/'))
