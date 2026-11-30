@@ -84,7 +84,16 @@ $total = $statusCounts->sum();
             </select>
             <button type="button" class="btn orders-toolbar-btn status" data-requires-selection disabled onclick="submitBulk('status', document.getElementById('bulk-status-select').value)"><i class="fa-solid fa-rotate"></i> স্ট্যাটাস আপডেট</button>
 
-            <button type="button" class="btn orders-toolbar-btn courier" data-requires-selection disabled onclick="submitBulk('courier', 'steadfast')"><i class="fa-solid fa-truck-fast"></i> Send to Steadfast</button>
+            {{-- Courier dropdown --}}
+            <select id="bulk-courier-select" class="form-input" style="width:auto" data-requires-selection disabled>
+                <option value="">কুরিয়ার বেছে নিন...</option>
+                @forelse($configuredCouriers as $courierSlug)
+                    <option value="{{ $courierSlug }}">{{ ucfirst($courierSlug) }}</option>
+                @empty
+                    <option value="" disabled>কোনো কুরিয়ার কনফিগার করা নেই</option>
+                @endforelse
+            </select>
+            <button type="button" class="btn orders-toolbar-btn courier" data-requires-selection disabled onclick="submitBulkCourier()"><i class="fa-solid fa-truck-fast"></i> কুরিয়ারে পাঠান</button>
 
         </form>
     </div>
@@ -269,6 +278,12 @@ $total = $statusCounts->sum();
     });
 
     updateBulkBar();
+
+    window.submitBulkCourier = function () {
+        const courier = document.getElementById('bulk-courier-select').value;
+        if (!courier) { alert('কুরিয়ার বেছে নিন।'); return; }
+        submitBulk('courier', courier);
+    };
 
     window.submitBulk = function (action, value) {
         const ids = selectedIds();

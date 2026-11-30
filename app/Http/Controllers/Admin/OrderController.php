@@ -7,6 +7,10 @@ use App\Models\Order;
 use App\Models\OrderCancellationRequest;
 use App\Models\OrderRefusal;
 use App\Models\Shipment;
+use App\Models\CourierSetting;
+use App\Services\Courier\CarrybeeService;
+use App\Services\Courier\PaperflyService;
+use App\Services\Courier\PathaoService;
 use App\Services\Courier\SteadfastService;
 use App\Services\Orders\FraudScoreService;
 use App\Services\Orders\OrderLifecycleService;
@@ -56,8 +60,9 @@ class OrderController extends Controller
         $statusCounts = Order::query()->selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status');
         $couriers = Shipment::query()->whereNotNull('courier')->distinct()->orderBy('courier')->pluck('courier');
         $fraudScores = app(FraudScoreService::class)->scoreMany($orders->getCollection());
+        $configuredCouriers = CourierSetting::query()->where('enabled', true)->orderBy('courier')->pluck('courier');
 
-        return view('admin.orders.index', compact('orders', 'statusCounts', 'couriers', 'fraudScores'));
+        return view('admin.orders.index', compact('orders', 'statusCounts', 'couriers', 'fraudScores', 'configuredCouriers'));
     }
 
     public function show(Order $order): View
@@ -80,7 +85,7 @@ class OrderController extends Controller
         return back()->with('success', 'অর্ডার স্ট্যাটাস আপডেট হয়েছে।');
     }
 
-    public function bulkUpdate(Request $request, SteadfastService $steadfast): RedirectResponse
+    public function bulkUpdate(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'order_ids' => ['required', 'array', 'min:1'],
@@ -89,7 +94,7 @@ class OrderController extends Controller
             'status' => ['nullable', 'in:pending,processing,shipped,delivered,cancelled'],
             'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
             'admin_note' => ['nullable', 'string', 'max:1000'],
-            'courier' => ['nullable', 'in:steadfast'],
+            'courier' => ['nullable', 'in:steadfast,paperfly,pathao,carrybee'],
         ]);
 
         $orders = Order::query()->whereIn('id', $data['order_ids'])->get();
@@ -109,7 +114,14 @@ class OrderController extends Controller
                         throw new \RuntimeException('COD review is not complete.');
                     }
 
-                    $shipment = $steadfast->book($order);
+                    $courierName = $data['courier'];
+                    $courierService = match ($courierName) {
+                        'steadfast' => app(SteadfastService::class),
+                        'paperfly'  => app(PaperflyService::class),
+                        'pathao'    => app(PathaoService::class),
+                        'carrybee'  => app(CarrybeeService::class),
+                    };
+                    $shipment = $courierService->book($order);
                     if ($shipment->booking_state === 'booked') {
                         $courierBooked++;
                     } else {
@@ -127,7 +139,7 @@ class OrderController extends Controller
         }
 
         if ($data['action'] === 'courier') {
-            $message = $courierBooked.' shipment(s) sent to Steadfast.';
+            $message = $courierBooked.' shipment(s) sent to '.ucfirst($data['courier']).'.';
             if ($courierFailures) {
                 $message .= ' Failed: '.implode(' | ', $courierFailures);
             }
