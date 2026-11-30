@@ -3,6 +3,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Permissions-Policy" content="notifications=()">
+    <script>
+        // Prevent any push notification permission prompts
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                for (let r of registrations) { r.unregister(); }
+            });
+        }
+    </script>
     <title>{{ $title ?? $storeName }}</title>
     @if(!empty($storeSettings['favicon_url']))<link rel="icon" href="{{ $storeSettings['favicon_url'] }}">@endif
     @php
