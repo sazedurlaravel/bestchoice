@@ -75,23 +75,13 @@ $total = $statusCounts->sum();
             <div id="bulk-ids"></div>
             <input type="hidden" name="action" id="bulk-action-input" value="">
 
-            {{-- Status update --}}
-            <select id="bulk-status-select" class="form-input" style="width:auto" data-requires-selection disabled>
-                <option value="">স্ট্যাটাস বেছে নিন...</option>
-                @foreach($allStatuses as $v => $meta)
-                    <option value="{{ $v }}">→ {{ $meta['label'] }}</option>
-                @endforeach
-            </select>
-            <button type="button" class="btn orders-toolbar-btn status" data-requires-selection disabled onclick="submitBulk('status', document.getElementById('bulk-status-select').value)"><i class="fa-solid fa-rotate"></i> স্ট্যাটাস আপডেট</button>
-
             {{-- Courier dropdown --}}
             <select id="bulk-courier-select" class="form-input" style="width:auto" data-requires-selection disabled>
                 <option value="">কুরিয়ার বেছে নিন...</option>
-                @forelse($configuredCouriers as $courierSlug)
-                    <option value="{{ $courierSlug }}">{{ ucfirst($courierSlug) }}</option>
-                @empty
-                    <option value="" disabled>কোনো কুরিয়ার কনফিগার করা নেই</option>
-                @endforelse
+                <option value="steadfast">Steadfast</option>
+                <option value="paperfly">Paperfly</option>
+                <option value="pathao">Pathao</option>
+                <option value="carrybee">Carrybee</option>
             </select>
             <button type="button" class="btn orders-toolbar-btn courier" data-requires-selection disabled onclick="submitBulkCourier()"><i class="fa-solid fa-truck-fast"></i> কুরিয়ারে পাঠান</button>
 
