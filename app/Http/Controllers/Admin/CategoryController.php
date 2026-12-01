@@ -7,6 +7,7 @@ use App\Models\Category;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class CategoryController extends Controller
@@ -45,7 +46,8 @@ class CategoryController extends Controller
         $data['is_active'] = $request->boolean('is_active');
 
         if ($request->hasFile('image_upload')) {
-            $data['image_path'] = '/storage/'.$request->file('image_upload')->store('categories', 'public');
+            $storedPath = $request->file('image_upload')->store('categories', 'public');
+            $data['image_path'] = Storage::disk('public')->url($storedPath);
         } elseif ($request->filled('image_url')) {
             $data['image_path'] = $data['image_url'];
         }
@@ -79,7 +81,8 @@ class CategoryController extends Controller
         $data['is_active'] = $request->boolean('is_active');
 
         if ($request->hasFile('image_upload')) {
-            $data['image_path'] = '/storage/'.$request->file('image_upload')->store('categories', 'public');
+            $storedPath = $request->file('image_upload')->store('categories', 'public');
+            $data['image_path'] = Storage::disk('public')->url($storedPath);
         } elseif ($request->filled('image_url')) {
             $data['image_path'] = $data['image_url'];
         }
