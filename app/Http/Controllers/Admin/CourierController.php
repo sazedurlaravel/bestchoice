@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CourierSetting;
 use App\Models\Order;
 use App\Models\Shipment;
 use App\Services\Courier\CarrybeeService;
@@ -10,6 +11,7 @@ use App\Services\Courier\PaperflyService;
 use App\Services\Courier\PathaoService;
 use App\Services\Courier\SteadfastService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,12 +29,12 @@ class CourierController extends Controller
     {
         $data = $request->validate(['enabled' => ['required', 'boolean'], 'api_key' => ['nullable', 'string', 'max:500'], 'secret_key' => ['nullable', 'string', 'max:500'], 'clear_api_key' => ['nullable', 'boolean'], 'clear_secret_key' => ['nullable', 'boolean']]);
         $setting = $steadfast->setting();
-        $apiKey = $data['clear_api_key'] ?? false ? null : (($data['api_key'] ?? '') !== '' ? $data['api_key'] : $setting->api_key);
-        $secretKey = $data['clear_secret_key'] ?? false ? null : (($data['secret_key'] ?? '') !== '' ? $data['secret_key'] : $setting->secret_key);
+        $apiKey = $data['clear_api_key'] ?? false ? null : (($data['api_key'] ?? '') !== '' ? $data['api_key'] : $this->encryptedValue($setting, 'api_key'));
+        $secretKey = $data['clear_secret_key'] ?? false ? null : (($data['secret_key'] ?? '') !== '' ? $data['secret_key'] : $this->encryptedValue($setting, 'secret_key'));
         if ($data['enabled'] && (! $apiKey || ! $secretKey)) {
             throw ValidationException::withMessages(['enabled' => 'Both credentials are required before enabling Steadfast.']);
         }
-        $changed = $apiKey !== $setting->api_key || $secretKey !== $setting->secret_key;
+        $changed = $apiKey !== $this->encryptedValue($setting, 'api_key') || $secretKey !== $this->encryptedValue($setting, 'secret_key');
         $setting->update(['enabled' => (bool) $data['enabled'], 'api_key' => $apiKey, 'secret_key' => $secretKey, 'config_revision' => $changed ? $setting->config_revision + 1 : $setting->config_revision, 'last_connection_status' => $changed ? null : $setting->last_connection_status, 'last_connection_message' => $changed ? null : $setting->last_connection_message, 'last_connection_tested_at' => $changed ? null : $setting->last_connection_tested_at]);
 
         return back()->with('success', 'Steadfast settings saved.');
@@ -85,13 +87,13 @@ class CourierController extends Controller
             'merchant_phone' => ['nullable', 'string', 'max:30'],
         ]);
         $setting = $paperfly->setting();
-        $merchantId = $data['clear_merchant_id'] ?? false ? null : (($data['merchant_id'] ?? '') !== '' ? $data['merchant_id'] : $setting->merchant_id);
-        $apiKey = $data['clear_api_key'] ?? false ? null : (($data['api_key'] ?? '') !== '' ? $data['api_key'] : $setting->api_key);
-        $secretKey = $data['clear_secret_key'] ?? false ? null : (($data['secret_key'] ?? '') !== '' ? $data['secret_key'] : $setting->secret_key);
+        $merchantId = $data['clear_merchant_id'] ?? false ? null : (($data['merchant_id'] ?? '') !== '' ? $data['merchant_id'] : $this->encryptedValue($setting, 'merchant_id'));
+        $apiKey = $data['clear_api_key'] ?? false ? null : (($data['api_key'] ?? '') !== '' ? $data['api_key'] : $this->encryptedValue($setting, 'api_key'));
+        $secretKey = $data['clear_secret_key'] ?? false ? null : (($data['secret_key'] ?? '') !== '' ? $data['secret_key'] : $this->encryptedValue($setting, 'secret_key'));
         if ($data['enabled'] && (! $apiKey || ! $secretKey || ! $merchantId)) {
             throw ValidationException::withMessages(['enabled' => 'Merchant ID, API key, and password are all required before enabling Paperfly.']);
         }
-        $changed = $apiKey !== $setting->api_key || $secretKey !== $setting->secret_key || $merchantId !== $setting->merchant_id;
+        $changed = $apiKey !== $this->encryptedValue($setting, 'api_key') || $secretKey !== $this->encryptedValue($setting, 'secret_key') || $merchantId !== $this->encryptedValue($setting, 'merchant_id');
         $meta = array_filter([
             'merchant_thana' => $data['merchant_thana'] ?? ($setting->meta['merchant_thana'] ?? null),
             'merchant_district' => $data['merchant_district'] ?? ($setting->meta['merchant_district'] ?? null),
@@ -156,15 +158,15 @@ class CourierController extends Controller
             'sandbox' => ['nullable', 'boolean'],
         ]);
         $setting = $pathao->setting();
-        $username = $data['clear_merchant_id'] ?? false ? null : (($data['merchant_id'] ?? '') !== '' ? $data['merchant_id'] : $setting->merchant_id);
-        $clientId = $data['clear_api_key'] ?? false ? null : (($data['api_key'] ?? '') !== '' ? $data['api_key'] : $setting->api_key);
-        $clientSecret = $data['clear_secret_key'] ?? false ? null : (($data['secret_key'] ?? '') !== '' ? $data['secret_key'] : $setting->secret_key);
-        $password = $data['clear_auxiliary_secret'] ?? false ? null : (($data['auxiliary_secret'] ?? '') !== '' ? $data['auxiliary_secret'] : $setting->auxiliary_secret);
+        $username = $data['clear_merchant_id'] ?? false ? null : (($data['merchant_id'] ?? '') !== '' ? $data['merchant_id'] : $this->encryptedValue($setting, 'merchant_id'));
+        $clientId = $data['clear_api_key'] ?? false ? null : (($data['api_key'] ?? '') !== '' ? $data['api_key'] : $this->encryptedValue($setting, 'api_key'));
+        $clientSecret = $data['clear_secret_key'] ?? false ? null : (($data['secret_key'] ?? '') !== '' ? $data['secret_key'] : $this->encryptedValue($setting, 'secret_key'));
+        $password = $data['clear_auxiliary_secret'] ?? false ? null : (($data['auxiliary_secret'] ?? '') !== '' ? $data['auxiliary_secret'] : $this->encryptedValue($setting, 'auxiliary_secret'));
         $storeId = $data['store_id'] ?? ($setting->meta['store_id'] ?? null);
         if ($data['enabled'] && (! $clientId || ! $clientSecret || ! $username || ! $password || ! $storeId)) {
             throw ValidationException::withMessages(['enabled' => 'Client ID, client secret, username, password, and store ID are all required before enabling Pathao.']);
         }
-        $changed = $clientId !== $setting->api_key || $clientSecret !== $setting->secret_key || $username !== $setting->merchant_id || $password !== $setting->auxiliary_secret;
+        $changed = $clientId !== $this->encryptedValue($setting, 'api_key') || $clientSecret !== $this->encryptedValue($setting, 'secret_key') || $username !== $this->encryptedValue($setting, 'merchant_id') || $password !== $this->encryptedValue($setting, 'auxiliary_secret');
         $meta = array_filter([
             'store_id' => $storeId,
             'sandbox' => array_key_exists('sandbox', $data) ? (bool) $data['sandbox'] : ($setting->meta['sandbox'] ?? true),
@@ -173,7 +175,7 @@ class CourierController extends Controller
             'enabled' => (bool) $data['enabled'], 'merchant_id' => $username, 'api_key' => $clientId, 'secret_key' => $clientSecret, 'auxiliary_secret' => $password, 'meta' => $meta,
             'config_revision' => $changed ? $setting->config_revision + 1 : $setting->config_revision,
             // A credential change invalidates any cached OAuth token as well as the last test result.
-            'token_cache' => $changed ? null : $setting->token_cache,
+            'token_cache' => $changed ? null : $this->encryptedValue($setting, 'token_cache'),
             'last_connection_status' => $changed ? null : $setting->last_connection_status,
             'last_connection_message' => $changed ? null : $setting->last_connection_message,
             'last_connection_tested_at' => $changed ? null : $setting->last_connection_tested_at,
@@ -268,14 +270,14 @@ class CourierController extends Controller
             'sandbox' => ['nullable', 'boolean'],
         ]);
         $setting = $carrybee->setting();
-        $clientId = $data['clear_api_key'] ?? false ? null : (($data['api_key'] ?? '') !== '' ? $data['api_key'] : $setting->api_key);
-        $clientSecret = $data['clear_secret_key'] ?? false ? null : (($data['secret_key'] ?? '') !== '' ? $data['secret_key'] : $setting->secret_key);
-        $clientContext = $data['clear_merchant_id'] ?? false ? null : (($data['merchant_id'] ?? '') !== '' ? $data['merchant_id'] : $setting->merchant_id);
+        $clientId = $data['clear_api_key'] ?? false ? null : (($data['api_key'] ?? '') !== '' ? $data['api_key'] : $this->encryptedValue($setting, 'api_key'));
+        $clientSecret = $data['clear_secret_key'] ?? false ? null : (($data['secret_key'] ?? '') !== '' ? $data['secret_key'] : $this->encryptedValue($setting, 'secret_key'));
+        $clientContext = $data['clear_merchant_id'] ?? false ? null : (($data['merchant_id'] ?? '') !== '' ? $data['merchant_id'] : $this->encryptedValue($setting, 'merchant_id'));
         $storeId = $data['store_id'] ?? ($setting->meta['store_id'] ?? null);
         if ($data['enabled'] && (! $clientId || ! $clientSecret || ! $clientContext || ! $storeId)) {
             throw ValidationException::withMessages(['enabled' => 'Client ID, Client Secret, Client Context, and Store ID are all required before enabling Carrybee.']);
         }
-        $changed = $clientId !== $setting->api_key || $clientSecret !== $setting->secret_key || $clientContext !== $setting->merchant_id;
+        $changed = $clientId !== $this->encryptedValue($setting, 'api_key') || $clientSecret !== $this->encryptedValue($setting, 'secret_key') || $clientContext !== $this->encryptedValue($setting, 'merchant_id');
         $meta = array_filter([
             'store_id' => $storeId,
             'sandbox' => array_key_exists('sandbox', $data) ? (bool) $data['sandbox'] : ($setting->meta['sandbox'] ?? true),
@@ -371,5 +373,14 @@ class CourierController extends Controller
         }
 
         return back()->with($shipment->provider_status ? 'success' : 'error', $shipment->provider_status ? 'Delivery status refreshed.' : ($shipment->failure_reason ?? 'Delivery status could not be confirmed.'));
+    }
+
+    private function encryptedValue(CourierSetting $setting, string $field): mixed
+    {
+        try {
+            return $setting->{$field};
+        } catch (DecryptException) {
+            return null;
+        }
     }
 }

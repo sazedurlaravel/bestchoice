@@ -25,6 +25,7 @@ class SteadfastCourierTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.orders'))->assertOk();
         $this->actingAs($admin)->get(route('admin.settings.courier.steadfast'))->assertOk();
+        $this->actingAs($admin)->put(route('admin.settings.courier.steadfast.update'), ['enabled' => 0])->assertRedirect();
     }
 
     public function test_credentials_are_encrypted_preserved_and_never_rendered(): void
