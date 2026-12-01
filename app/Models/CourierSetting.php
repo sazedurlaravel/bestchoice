@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
 
 class CourierSetting extends Model
@@ -34,21 +35,25 @@ class CourierSetting extends Model
      */
     public function configured(): bool
     {
-        if ($this->courier === 'paperfly') {
-            return filled($this->api_key) && filled($this->secret_key) && filled($this->merchant_id);
-        }
+        try {
+            if ($this->courier === 'paperfly') {
+                return filled($this->api_key) && filled($this->secret_key) && filled($this->merchant_id);
+            }
 
-        if ($this->courier === 'pathao') {
-            return filled($this->api_key) && filled($this->secret_key) && filled($this->merchant_id)
-                && filled($this->auxiliary_secret) && filled($this->meta['store_id'] ?? null);
-        }
+            if ($this->courier === 'pathao') {
+                return filled($this->api_key) && filled($this->secret_key) && filled($this->merchant_id)
+                    && filled($this->auxiliary_secret) && filled($this->meta['store_id'] ?? null);
+            }
 
-        if ($this->courier === 'carrybee') {
-            return filled($this->api_key) && filled($this->secret_key) && filled($this->merchant_id)
-                && filled($this->meta['store_id'] ?? null);
-        }
+            if ($this->courier === 'carrybee') {
+                return filled($this->api_key) && filled($this->secret_key) && filled($this->merchant_id)
+                    && filled($this->meta['store_id'] ?? null);
+            }
 
-        return filled($this->api_key) && filled($this->secret_key);
+            return filled($this->api_key) && filled($this->secret_key);
+        } catch (DecryptException) {
+            return false;
+        }
     }
 
     /**

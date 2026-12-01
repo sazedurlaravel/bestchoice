@@ -17,6 +17,15 @@ class SteadfastCourierTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_orders_page_survives_an_unreadable_saved_credential(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $setting = CourierSetting::query()->create(['courier' => 'steadfast', 'config_revision' => 1]);
+        CourierSetting::query()->whereKey($setting->id)->update(['api_key' => 'unreadable-ciphertext']);
+
+        $this->actingAs($admin)->get(route('admin.orders'))->assertOk();
+    }
+
     public function test_credentials_are_encrypted_preserved_and_never_rendered(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
