@@ -24,6 +24,7 @@ class SteadfastCourierTest extends TestCase
         CourierSetting::query()->whereKey($setting->id)->update(['api_key' => 'unreadable-ciphertext']);
 
         $this->actingAs($admin)->get(route('admin.orders'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.settings.courier.steadfast'))->assertOk();
     }
 
     public function test_credentials_are_encrypted_preserved_and_never_rendered(): void

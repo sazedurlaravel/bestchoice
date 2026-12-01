@@ -63,7 +63,11 @@ class CourierSetting extends Model
      */
     public function maskedPreview(string $field): ?string
     {
-        $value = $this->{$field};
+        try {
+            $value = $this->{$field};
+        } catch (DecryptException) {
+            return null;
+        }
 
         if (! filled($value)) {
             return null;
