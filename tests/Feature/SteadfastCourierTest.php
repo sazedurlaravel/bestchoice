@@ -29,7 +29,29 @@ class SteadfastCourierTest extends TestCase
         $log = AuditLog::query()->where('action', 'admin.settings.courier.steadfast.update')->latest('id')->firstOrFail();
         $this->assertArrayNotHasKey('api_key', $log->metadata ?? []);
         $this->assertArrayNotHasKey('secret_key', $log->metadata ?? []);
-        $this->actingAs($admin)->get(route('admin.settings.courier.steadfast'))->assertOk()->assertDontSee('api-secret')->assertDontSee('secret-secret');
+        $setting->refresh();
+        $this->actingAs($admin)->get(route('admin.settings.courier.steadfast'))->assertOk()
+            ->assertDontSee('api-secret')->assertDontSee('secret-secret')
+            ->assertSee($setting->maskedPreview('api_key'))->assertSee($setting->maskedPreview('secret_key'));
+    }
+
+    public function test_delete_clears_a_saved_credential_and_replace_updates_another(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->put(route('admin.settings.courier.steadfast.update'), ['enabled' => 1, 'api_key' => 'api-secret', 'secret_key' => 'secret-secret'])->assertRedirect();
+
+        // Mirrors what the settings page's "Delete" button does to the API key field (sets the
+        // hidden clear_api_key flag) and what "Replace" does to the secret key field (submits a
+        // new value in its place), both saved together.
+        $this->actingAs($admin)->put(route('admin.settings.courier.steadfast.update'), ['enabled' => 0, 'clear_api_key' => 1, 'secret_key' => 'new-secret-key'])->assertRedirect();
+
+        $setting = CourierSetting::query()->firstOrFail();
+        $this->assertNull($setting->api_key);
+        $this->assertSame('new-secret-key', $setting->secret_key);
+        $this->assertFalse($setting->configured());
+        $this->actingAs($admin)->get(route('admin.settings.courier.steadfast'))->assertOk()
+            ->assertDontSee('new-secret-key')
+            ->assertSee($setting->maskedPreview('secret_key'));
     }
 
     public function test_credential_validation_does_not_flash_secrets(): void

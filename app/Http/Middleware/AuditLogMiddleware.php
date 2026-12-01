@@ -28,7 +28,7 @@ class AuditLogMiddleware
                 'user_agent' => $request->userAgent(),
                 'subject_type' => $subject ? $subject::class : null,
                 'subject_id' => $subject?->getKey(),
-                'metadata' => $this->safeMetadata($request->except(['_token', '_method', 'password', 'password_confirmation', 'current_password', 'api_key', 'secret_key'])),
+                'metadata' => $this->safeMetadata($request->except(['_token', '_method', 'password', 'password_confirmation', 'current_password', 'api_key', 'secret_key', 'merchant_id', 'auxiliary_secret'])),
                 'status_code' => $response->getStatusCode(),
             ]);
         }

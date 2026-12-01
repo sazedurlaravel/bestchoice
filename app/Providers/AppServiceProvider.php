@@ -62,7 +62,7 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        View::composer(['layouts.admin', 'layouts.admin-product', 'layouts.auth'], function ($view): void {
+        View::composer(['admin.dashboard', 'layouts.admin', 'layouts.admin-product', 'layouts.auth'], function ($view): void {
             $adminSettings = StoreSetting::query()
                 ->whereIn('key', ['store_name', 'store_tagline', 'favicon_url'])
                 ->pluck('value', 'key')
