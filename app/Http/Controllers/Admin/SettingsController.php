@@ -22,6 +22,8 @@ class SettingsController extends Controller
         $data = $request->validate([
             'store_name' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
+            'whatsapp_number' => ['nullable', 'string', 'max:30'],
+            'whatsapp_message' => ['nullable', 'string', 'max:500'],
             'store_email' => ['nullable', 'email', 'max:255'],
             'store_address' => ['nullable', 'string', 'max:255'],
             'store_tagline' => ['nullable', 'string', 'max:100'],
@@ -70,6 +72,20 @@ class SettingsController extends Controller
             ->delete();
 
         return back()->with('success', 'Storefront theme and header/footer settings reset to default.');
+    }
+
+    public function updateWhatsapp(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'whatsapp_number' => ['nullable', 'string', 'max:30'],
+            'whatsapp_message' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        foreach ($data as $key => $value) {
+            StoreSetting::updateOrCreate(['key' => $key], ['value' => (string) $value]);
+        }
+
+        return back()->with('success', 'WhatsApp settings updated.');
     }
 
     public function updateTheme(Request $request): RedirectResponse

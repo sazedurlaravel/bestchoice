@@ -92,6 +92,20 @@ class HomepageManagementTest extends TestCase
         $this->get(route('home'))->assertOk()->assertSee('সম্পাদকের পছন্দ')->assertSee('My Dynamic Store')->assertSee('দৈনন্দিন কেনাকাটার নির্ভরযোগ্য ঠিকানা।')->assertSee('--theme-primary:#245c45', false)->assertSee('--theme-background:#f4f1e8', false);
     }
 
+    public function test_admin_can_update_whatsapp_widget_settings(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->put(route('admin.settings.whatsapp.update'), [
+            'whatsapp_number' => '01700000000',
+            'whatsapp_message' => 'হ্যালো, Best Choice-এ কীভাবে সাহায্য করতে পারি?',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('store_settings', ['key' => 'whatsapp_number', 'value' => '01700000000']);
+        $this->assertDatabaseHas('store_settings', ['key' => 'whatsapp_message', 'value' => 'হ্যালো, Best Choice-এ কীভাবে সাহায্য করতে পারি?']);
+        $this->get(route('home'))->assertOk()->assertSee('wa.me/8801700000000', false);
+    }
+
     public function test_admin_can_reset_storefront_theme_colors_without_changing_store_settings(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
